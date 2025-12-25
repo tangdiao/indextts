@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>语音工具台 - SiliconFlow API Demo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>语音工具台</h1>
+    <div class="token-box">
+      <label for="tokenInput">API Token</label>
+      <input id="tokenInput" type="password" placeholder="Bearer Token（不含 Bearer 前缀）" />
+      <button id="saveTokenBtn" class="primary">保存</button>
+      <button id="clearTokenBtn" class="danger ghost">清除</button>
+      <span id="tokenStatus" class="muted"></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card" id="voiceUploadSection">
+      <h2>上传参考音频</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="voiceModel">模型</label>
+          <input id="voiceModel" type="text" value="IndexTeam/IndexTTS-2" />
+        </div>
+        <div class="field">
+          <label for="customName">自定义名称</label>
+          <input id="customName" type="text" placeholder="your-voice-name" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="voiceText">示例文本（可选，用于声纹抽取提示）</label>
+        <input id="voiceText" type="text" value="测试语音生成项目，看看效果怎么样，如果可以的话，做一个用嘴编程的编辑器" />
+      </div>
+      <div class="field">
+        <label for="voiceFile">选择本地音频文件</label>
+        <input id="voiceFile" type="file" accept="audio/*" />
+      </div>
+      <div class="actions">
+        <button id="uploadVoiceBtn" class="primary">上传参考音频</button>
+        <span id="uploadVoiceMsg" class="muted"></span>
+      </div>
+      <pre id="uploadVoiceResult" class="result pre"></pre>
+    </section>
+
+    <section class="card" id="voiceListSection">
+      <h2>参考音频列表</h2>
+      <div class="actions">
+        <button id="refreshVoicesBtn" class="ghost">刷新</button>
+        <span id="voiceListMsg" class="muted"></span>
+      </div>
+      <div id="voiceList" class="list"></div>
+    </section>
+
+    <section class="card" id="ttsSection">
+      <h2>文本转语音（TTS）</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="ttsModel">模型</label>
+          <input id="ttsModel" type="text" value="IndexTeam/IndexTTS-2" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="ttsInput">输入文本</label>
+        <textarea id="ttsInput" rows="4" placeholder="[S1]你好，今天过得怎么样？"></textarea>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="ttsVoiceUri">参考音频 URI（可选）</label>
+          <input id="ttsVoiceUri" type="text" placeholder="speech:your-voice-name:xxx:xxxx" />
+        </div>
+        <div class="field">
+          <label for="ttsFormat">输出格式（仅当返回音频流时）</label>
+          <select id="ttsFormat">
+            <option value="audio/wav">audio/wav</option>
+            <option value="audio/mpeg">audio/mpeg</option>
+            <option value="audio/ogg">audio/ogg</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ttsSpeed">语速 speed（0.2–4.0）</label>
+          <input id="ttsSpeed" type="number" step="0.1" min="0.2" max="4.0" value="1.0" />
+        </div>
+        <div class="field">
+          <label for="ttsGain">音量增益 gain（0.2–4.0）</label>
+          <input id="ttsGain" type="number" step="0.1" min="0.2" max="4.0" value="1.5" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="ttsBtn" class="primary">生成语音</button>
+        <span id="ttsMsg" class="muted"></span>
+      </div>
+      <audio id="ttsAudio" controls class="audio-player" style="display:none"></audio>
+      <div class="actions" id="postGainBox" style="display:none">
+        <label for="postGain" class="muted">后期音量增益（0.2–4.0）</label>
+        <input id="postGain" type="number" step="0.1" min="0.2" max="4.0" value="1.8" />
+        <button id="applyPostGainBtn" class="ghost">应用增益</button>
+        <span id="postGainMsg" class="muted"></span>
+      </div>
+      <div class="actions" id="ttsDownloadBox" style="display:none">
+        <a id="ttsDownloadLink" download>下载语音</a>
+      </div>
+      <pre id="ttsResult" class="result pre"></pre>
+    </section>
+
+    <section class="card" id="asrSection">
+      <h2>语音转文本（ASR）</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="asrModel">模型</label>
+          <input id="asrModel" type="text" value="FunAudioLLM/SenseVoiceSmall" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="asrFile">选择音频文件</label>
+        <input id="asrFile" type="file" accept="audio/*" />
+      </div>
+      <div class="actions">
+        <button id="asrBtn" class="primary">开始转写</button>
+        <span id="asrMsg" class="muted"></span>
+      </div>
+      <pre id="asrResult" class="result pre"></pre>
+    </section>
+
+    <section class="card" id="imgSection">
+      <h2>图像生成</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="imgModel">模型</label>
+          <input id="imgModel" type="text" value="Qwen/Qwen-Image-Edit-2509" />
+        </div>
+        <div class="field">
+          <label for="imgSize">图像尺寸 image_size（如 1328x1328 或 1024x1024）</label>
+          <input id="imgSize" type="text" placeholder="Qwen-Image: 1328x1328 · Kolors: 1024x1024" />
+        </div>
+        <div class="field">
+          <label for="imgSteps">推理步数 num_inference_steps（1–100，默认20）</label>
+          <input id="imgSteps" type="number" min="1" max="100" placeholder="20" />
+        </div>
+        <div class="field">
+          <label for="imgCfg">CFG（Qwen-Image 专用，0.1–20）</label>
+          <input id="imgCfg" type="number" step="0.1" min="0.1" max="20" placeholder="例如 4.0" />
+        </div>
+        <div class="field">
+          <label for="imgGuidance">guidance_scale（Kolors 专用，0–20）</label>
+          <input id="imgGuidance" type="number" step="0.1" min="0" max="20" placeholder="例如 7.5" />
+        </div>
+        <div class="field">
+          <label for="imgSeed">种子 seed（可选）</label>
+          <input id="imgSeed" type="number" min="0" placeholder="随机" />
+        </div>
+        <div class="field">
+          <label for="imgBatch">批量数量 batch_size（Kolors 专用，1–4）</label>
+          <input id="imgBatch" type="number" min="1" max="4" value="1" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="imgPrompt">提示词 prompt</label>
+        <textarea id="imgPrompt" rows="3" placeholder="an island near sea, with seagulls, moon..."></textarea>
+      </div>
+      <div class="field">
+        <label for="imgNegative">负面提示 negative_prompt（可选）</label>
+        <input id="imgNegative" type="text" placeholder="low quality, blurry, artifacts" />
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="imgImageUrl">image（URL 或留空）</label>
+          <input id="imgImageUrl" type="text" placeholder="https://...（或下方上传）" />
+          <input id="imgImageFile" type="file" accept="image/*" />
+        </div>
+        <div class="field">
+          <label for="imgImage2Url">image2（仅 Qwen-Image-Edit-2509，URL 或留空）</label>
+          <input id="imgImage2Url" type="text" placeholder="https://...（或下方上传）" />
+          <input id="imgImage2File" type="file" accept="image/*" />
+        </div>
+        <div class="field">
+          <label for="imgImage3Url">image3（仅 Qwen-Image-Edit-2509，URL 或留空）</label>
+          <input id="imgImage3Url" type="text" placeholder="https://...（或下方上传）" />
+          <input id="imgImage3File" type="file" accept="image/*" />
+        </div>
+      </div>
+      <div class="actions">
+        <button id="imgBtn" class="primary">生成图像</button>
+        <span id="imgMsg" class="muted"></span>
+      </div>
+      <div id="imgGrid" class="image-grid"></div>
+      <pre id="imgResult" class="result pre"></pre>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>SiliconFlow API 演示 · 本地运行于浏览器</span>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
+
+
